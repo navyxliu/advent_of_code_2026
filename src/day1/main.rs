@@ -1,7 +1,7 @@
 use std::collections::HashMap;
-use std::io::{self, BufRead};
+use std::io::{self, BufRead, Cursor};
 
-fn solve<R: BufRead>(reader: R) -> i64 {
+fn solve<R: BufRead>(reader: R, reverse: bool) -> i64 {
     let mut counts: HashMap<i32, usize> = HashMap::new();
 
     for line in reader.lines().map_while(Result::ok) {
@@ -16,8 +16,13 @@ fn solve<R: BufRead>(reader: R) -> i64 {
     // tie-breaker: descending byu the number itself (b.0)
     freq_vec.sort_by(|a, b| b.1.cmp(a.1).then_with(|| b.0.cmp(a.0)));
     
+
+    if reverse {
+        freq_vec.reverse();
+    }
     let mut ans:i64 = 1;
-    // top-3 the most frequent number
+    
+    // top-3 the most frequent number or the least frequent numbers if reverse is true
     for (num, count) in freq_vec.into_iter().take(3) {
         dbg!("Number: {}, Count: {}", num, count);
         ans *= *num as i64;
@@ -27,20 +32,23 @@ fn solve<R: BufRead>(reader: R) -> i64 {
 }
 
 fn main() {
-    let stdin = io::stdin();
-    let ans = solve(stdin.lock());
-    println! ("answer is {}", ans)
+    let input = io::read_to_string(io::stdin()).expect("Fail to read stdin");
+    let ans = solve(Cursor::new(&input), false);
+    println! ("answer is {}", ans);
+
+    let ans2 = solve(Cursor::new(&input), true);
+    println! ("answer is {} for least 3 frequent numbers", ans2);
 }
 
 #[cfg(test)]
 mod tests {
     use super::* ;
-    use std::io::Cursor;
 
     #[test]
     fn test1_day1_input() {
         let input = include_str!("input");
-        let cursor = Cursor::new(input);
-        assert_eq!(solve(cursor), 281965740);
+        
+        assert_eq!(solve(Cursor::new(input), false), 281965740);
+        assert_eq!(solve(Cursor::new(input), true), 143638748);
     }
 }
